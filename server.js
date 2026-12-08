@@ -1,7 +1,5 @@
-const dns=require("dns");
 const path=require("path");
 
-dns.setServers(["8.8.8.8","1.1.1.1"]);
 require("dotenv").config({path:path.join(__dirname,".env.admin.local")});
 require("dotenv").config();
 
