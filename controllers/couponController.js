@@ -1,4 +1,5 @@
 const Coupon=require("../models/Coupon");
+const couponIsAvailable=require("../services/couponEligibility");
 
 const createCoupon=async(req,res)=>{
   try{
@@ -21,6 +22,32 @@ const getCoupons=async(req,res)=>{
     const coupons=await Coupon.find();
 
     res.json(coupons);
+
+  }catch(error){
+    res.status(500).json({
+      message:error.message
+    });
+  }
+};
+
+const getAvailableCoupons=async(req,res)=>{
+  try{
+    const coupons=await Coupon.find({
+      status:true
+    }).select("status code discountType discountValue minimumOrderAmount maximumDiscount expiryDate usageLimit usedCount").lean();
+
+    const availableCoupons=coupons
+      .filter(coupon=>couponIsAvailable(coupon))
+      .map(({code,discountType,discountValue,minimumOrderAmount,maximumDiscount,expiryDate})=>({
+        code,
+        discountType,
+        discountValue,
+        minimumOrderAmount,
+        maximumDiscount,
+        expiryDate
+      }));
+
+    res.json(availableCoupons);
 
   }catch(error){
     res.status(500).json({
@@ -79,6 +106,7 @@ const deleteCoupon=async(req,res)=>{
 module.exports={
   createCoupon,
   getCoupons,
+  getAvailableCoupons,
   updateCoupon,
   deleteCoupon
 };

@@ -4,7 +4,7 @@ const orderSchema=new mongoose.Schema({
   user:{
     type:mongoose.Schema.Types.ObjectId,
     ref:"User",
-    required:true
+    required:false
   },
 
   items:[
@@ -73,6 +73,28 @@ const orderSchema=new mongoose.Schema({
     type:String,
     enum:["pending","paid","failed","refunded"],
     default:"pending"
+  },
+
+  confirmationEmailStatus:{
+    type:String,
+    enum:["pending","sending","sent","failed"],
+    default:"pending"
+  },
+
+  confirmationEmailSentAt:{
+    type:Date
+  },
+
+  confirmationEmailSendingAt:{
+    type:Date
+  },
+
+  confirmedAt:{
+    type:Date
+  },
+
+  cancelledAt:{
+    type:Date
   },
 
   orderStatus:{

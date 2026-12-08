@@ -2,10 +2,10 @@ const express=require("express");
 
 const {
   createReview,
+  getMyReviews,
+  deleteMyReview,
   getProductReviews,
-  getAllReviews,
-  updateReviewStatus,
-  deleteReview
+  getAllReviews
 }=require("../controllers/reviewController");
 
 const protect=require("../middleware/authMiddleware");
@@ -15,12 +15,11 @@ const router=express.Router();
 
 router.post("/",protect,createReview);
 
+router.get("/mine",protect,getMyReviews);
+router.delete("/mine/:id",protect,deleteMyReview);
+
 router.get("/product/:productId",getProductReviews);
 
 router.get("/",protect,adminOnly,getAllReviews);
-
-router.put("/:id/status",protect,adminOnly,updateReviewStatus);
-
-router.delete("/:id",protect,adminOnly,deleteReview);
 
 module.exports=router;

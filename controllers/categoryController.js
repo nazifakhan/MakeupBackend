@@ -2,13 +2,14 @@ const Category=require("../models/Category");
 
 const createCategory=async(req,res)=>{
   try{
-    const {name,slug,image,description}=req.body;
+    const {name,slug,image,description,status}=req.body;
 
     const category=await Category.create({
       name,
       slug,
       image,
-      description
+      description,
+      status
     });
 
     res.status(201).json({

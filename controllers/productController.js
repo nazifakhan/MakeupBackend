@@ -1,4 +1,29 @@
 const Product=require("../models/Product");
+const Review=require("../models/Review");
+
+const applyReviewSummaries=async(products)=>{
+  if(!products.length) return products;
+
+  const productIds=products.map(product=>product._id);
+  const summaries=await Review.aggregate([
+    {$match:{product:{$in:productIds},status:{$ne:"rejected"}}},
+    {$group:{_id:"$product",average:{$avg:"$rating"},count:{$sum:1}}}
+  ]);
+  const summaryByProduct=new Map(summaries.map(summary=>[
+    summary._id.toString(),
+    summary
+  ]));
+
+  return products.map(product=>{
+    const summary=summaryByProduct.get(product._id.toString());
+    if(!summary) return product;
+    return {
+      ...product.toObject(),
+      rating:Number(summary.average.toFixed(1)),
+      totalReviews:summary.count
+    };
+  });
+};
 
 const createProduct=async(req,res)=>{
   try{
@@ -22,7 +47,7 @@ const getProducts=async(req,res)=>{
       .populate("category","name")
       .populate("brand","name");
 
-    res.json(products);
+    res.json(await applyReviewSummaries(products));
 
   }catch(error){
     res.status(500).json({
@@ -43,7 +68,8 @@ const getProductById=async(req,res)=>{
       });
     }
 
-    res.json(product);
+    const [productWithRating]=await applyReviewSummaries([product]);
+    res.json(productWithRating);
 
   }catch(error){
     res.status(500).json({

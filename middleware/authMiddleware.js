@@ -17,6 +17,10 @@ const protect=async(req,res,next)=>{
       return res.status(401).json({message:"User not found"});
     }
 
+    if((decoded.tokenVersion??0)!==(user.tokenVersion||0)){
+      return res.status(401).json({message:"Your session was ended after a password change. Please sign in again."});
+    }
+
     req.user=user;
 
     next();

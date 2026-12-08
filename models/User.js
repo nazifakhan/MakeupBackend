@@ -20,6 +20,21 @@ const userSchema=new mongoose.Schema({
     required:true
   },
 
+  resetPasswordToken:{
+    type:String,
+    select:false
+  },
+
+  resetPasswordExpires:{
+    type:Date,
+    select:false
+  },
+
+  tokenVersion:{
+    type:Number,
+    default:0
+  },
+
   phone:{
     type:String
   },
@@ -37,7 +52,11 @@ const userSchema=new mongoose.Schema({
       street:String,
       city:String,
       state:String,
-      pincode:String
+      pincode:String,
+      isDefault:{
+        type:Boolean,
+        default:false
+      }
     }
   ]
 

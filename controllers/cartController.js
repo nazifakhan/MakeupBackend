@@ -35,6 +35,16 @@ const addToCart=async(req,res)=>{
       });
     }
 
+    const shadeOption=shade
+      ? product.shades.find(option=>option.name===shade)
+      : null;
+
+    if(shade && !shadeOption){
+      return res.status(400).json({
+        message:"Selected color option is unavailable"
+      });
+    }
+
     let cart=await Cart.findOne({
       user:req.user.id
     });
@@ -59,7 +69,7 @@ const addToCart=async(req,res)=>{
       cart.items.push({
         product:productId,
         quantity,
-        price:product.discountPrice||product.price,
+        price:shadeOption?.price??product.discountPrice??product.price,
         shade
       });
     }
