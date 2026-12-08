@@ -33,6 +33,33 @@ app.get("/",(req,res)=>{
   res.send("Glamora API is running");
 });
 
+let adminSetupPromise;
+
+const initializeBackend=async()=>{
+  await connectDB();
+
+  if(!adminSetupPromise){
+    adminSetupPromise=ensureAdminUser().catch((error)=>{
+      adminSetupPromise=undefined;
+      throw error;
+    });
+  }
+
+  await adminSetupPromise;
+};
+
+app.use("/api",async(req,res,next)=>{
+  try{
+    await initializeBackend();
+    next();
+  }catch(error){
+    console.error("Backend initialization failed:",error.message);
+    res.status(503).json({
+      message:"The API is unavailable. Check the backend database configuration."
+    });
+  }
+});
+
 app.use("/api/auth",authRoutes);
 app.use("/api/users",userRoutes);
 app.use("/api/categories",categoryRoutes);
@@ -49,15 +76,10 @@ app.use("/api/assistant",assistantRoutes);
 
 const PORT=process.env.PORT||5000;
 
-const startServer=async()=>{
-  await connectDB();
-  await ensureAdminUser();
+if(require.main===module){
   app.listen(PORT,()=>{
     console.log(`Server running on http://localhost:${PORT}`);
   });
-};
+}
 
-startServer().catch((error)=>{
-  console.error("Server startup failed:",error.message);
-  process.exit(1);
-});
+module.exports=app;
