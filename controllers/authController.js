@@ -3,6 +3,7 @@ const bcrypt=require("bcryptjs");
 const crypto=require("crypto");
 const jwt=require("jsonwebtoken");
 const mailer=require("../services/mailer");
+const {normalizePhone,phoneConflictFilter}=require("../services/contactValidation");
 
 const resetCodeLifetime=10*60*1000;
 const resetCodeCooldown=60*1000;
@@ -23,14 +24,23 @@ const generateToken=(id,tokenVersion=0,role)=>{
 
 const registerUser=async(req,res)=>{
   try{
-    const {name,email,password,phone}=req.body;
+    const {name,password}=req.body;
+    const email=typeof req.body.email==="string"?req.body.email.trim().toLowerCase():"";
+    const phone=typeof req.body.phone==="string"?req.body.phone.trim():"";
+    const phoneDigits=normalizePhone(phone);
+    if(phone&& (phoneDigits.length<7||phoneDigits.length>15)){
+      return res.status(400).json({message:"Enter a phone number with 7 to 15 digits."});
+    }
 
     const existingUser=await User.findOne({email});
 
     if(existingUser){
-      return res.status(400).json({
-        message:"User already exists"
-      });
+      return res.status(409).json({message:"An account already uses this email address."});
+    }
+
+    const phoneFilter=phoneConflictFilter(phone);
+    if(phoneFilter&&await User.findOne(phoneFilter)){
+      return res.status(409).json({message:"This phone number is already used by another account."});
     }
 
     const hashedPassword=await bcrypt.hash(password,10);
@@ -39,7 +49,7 @@ const registerUser=async(req,res)=>{
       name,
       email,
       password:hashedPassword,
-      phone
+      phone:phone||undefined
     });
 
     const emailSent=await mailer.sendRegistrationConfirmation(user);
@@ -57,6 +67,14 @@ const registerUser=async(req,res)=>{
     });
 
   }catch(error){
+    if(error.code===11000){
+      const field=Object.keys(error.keyPattern||{})[0];
+      return res.status(409).json({
+        message:field==="phone"
+          ?"This phone number is already used by another account."
+          :"An account already uses this email address."
+      });
+    }
     res.status(500).json({
       message:error.message
     });

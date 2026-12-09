@@ -5,6 +5,7 @@ const bcrypt=require("bcryptjs");
 const mailer=require("../services/mailer");
 const User=require("../models/User");
 const {
+  registerUser,
   requestPasswordReset,
   verifyPasswordResetCode,
   resetPassword
@@ -25,6 +26,32 @@ const queryFor=user=>({select:()=>Promise.resolve(user)});
 const codeHash=(email,code)=>crypto.createHmac("sha256",process.env.JWT_SECRET)
   .update(`${email}:${code}`)
   .digest("hex");
+
+test("registration rejects a phone number already used by another account",async()=>{
+  let created=false;
+  let phoneFilter;
+  mock.method(User,"findOne",async filter=>{
+    if(filter.email) return null;
+    phoneFilter=filter;
+    return {_id:"existing-user"};
+  });
+  mock.method(User,"create",async()=>{created=true;});
+  const res=response();
+
+  await registerUser({
+    body:{
+      name:"New Customer",
+      email:"new@example.com",
+      password:"valid-password",
+      phone:"123-456-7890"
+    }
+  },res);
+
+  assert.equal(res.statusCode,409);
+  assert.equal(res.body.message,"This phone number is already used by another account.");
+  assert.equal(created,false);
+  assert.ok(new RegExp(phoneFilter.phone.$regex).test("123 456 7890"));
+});
 
 test("password reset emails a code while storing only its hash",async()=>{
   let mailedCode;

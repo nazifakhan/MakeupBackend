@@ -5,6 +5,7 @@ const Cart=require("../models/Cart");
 const Wishlist=require("../models/Wishlist");
 const Review=require("../models/Review");
 const bcrypt=require("bcryptjs");
+const {normalizePhone,phoneConflictFilter}=require("../services/contactValidation");
 
 const getDefaultAddress=async(req,res)=>{
   try{
@@ -70,8 +71,20 @@ const updateMyProfile=async(req,res)=>{
       return res.status(400).json({message:"Name is required"});
     }
 
+    const phoneValue=typeof phone==="string"?phone.trim():"";
+    const phoneDigits=normalizePhone(phoneValue);
+    if(phoneValue&&(phoneDigits.length<7||phoneDigits.length>15)){
+      return res.status(400).json({message:"Enter a phone number with 7 to 15 digits."});
+    }
+    if(phoneDigits&&phoneDigits!==normalizePhone(req.user.phone)){
+      const phoneFilter=phoneConflictFilter(phoneValue,req.user._id);
+      if(phoneFilter&&await User.findOne(phoneFilter)){
+        return res.status(409).json({message:"This phone number is already used by another account."});
+      }
+    }
+
     req.user.name=name.trim();
-    req.user.phone=typeof phone==="string"?phone.trim():"";
+    req.user.phone=phoneValue;
     await req.user.save();
 
     res.json({
@@ -164,21 +177,31 @@ const updateUser=async(req,res)=>{
   try{
     const {name,phone,addresses}=req.body;
 
-    const user=await User.findByIdAndUpdate(
-      req.params.id,
-      {
-        name,
-        phone,
-        addresses
-      },
-      {new:true}
-    ).select("-password");
+    const user=await User.findById(req.params.id).select("-password");
 
     if(!user){
       return res.status(404).json({
         message:"User not found"
       });
     }
+
+    const phoneProvided=phone!==undefined;
+    const phoneValue=typeof phone==="string"?phone.trim():"";
+    const phoneDigits=normalizePhone(phoneValue);
+    if(phoneProvided&&phoneValue&&(phoneDigits.length<7||phoneDigits.length>15)){
+      return res.status(400).json({message:"Enter a phone number with 7 to 15 digits."});
+    }
+    if(phoneProvided&&phoneDigits&&phoneDigits!==normalizePhone(user.phone)){
+      const phoneFilter=phoneConflictFilter(phoneValue,user._id);
+      if(phoneFilter&&await User.findOne(phoneFilter)){
+        return res.status(409).json({message:"This phone number is already used by another account."});
+      }
+    }
+
+    if(name!==undefined) user.name=name;
+    if(phoneProvided) user.phone=phoneValue;
+    if(addresses!==undefined) user.addresses=addresses;
+    await user.save();
 
     res.json({
       message:"User updated successfully",
