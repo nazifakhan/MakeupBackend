@@ -30,6 +30,27 @@ const userSchema=new mongoose.Schema({
     select:false
   },
 
+  resetCodeHash:{
+    type:String,
+    select:false
+  },
+
+  resetCodeExpires:{
+    type:Date,
+    select:false
+  },
+
+  resetCodeRequestedAt:{
+    type:Date,
+    select:false
+  },
+
+  resetCodeAttempts:{
+    type:Number,
+    default:0,
+    select:false
+  },
+
   tokenVersion:{
     type:Number,
     default:0

@@ -10,12 +10,7 @@ const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,char=>({
   "'":"&#39;"
 }[char]));
 
-const storeUrl=(path,query={})=>{
-  const base=process.env.FRONTEND_URL||"http://localhost:5173";
-  const url=new URL(path,base);
-  Object.entries(query).forEach(([key,value])=>url.searchParams.set(key,String(value)));
-  return url.toString();
-};
+const storeUrl=path=>new URL(path,process.env.FRONTEND_URL||"http://localhost:5173").toString();
 
 const emailLayout=(preview,content)=>`<!doctype html>
 <html lang="en">
@@ -110,16 +105,16 @@ const sendLoginConfirmation=async(user)=>{
   });
 };
 
-const sendPasswordResetEmail=async(user,token)=>{
-  const resetUrl=storeUrl("/reset-password",{token});
+const sendPasswordResetCode=async(user,code)=>{
   return sendEmail({
     to:user.email,
-    subject:"Reset your Glamora password",
-    html:emailLayout("Reset your Glamora password.",`
-      <h1 style="margin:0 0 16px;color:#a42359;font-family:Georgia,serif;font-size:27px">Reset your password</h1>
-      <p style="margin:0 0 22px;font-size:15px;line-height:1.7">Hi ${escapeHtml(user.name)}, we received a request to reset your Glamora password. Use the button below within one hour to choose a new password.</p>
-      <p style="margin:0 0 26px;text-align:center"><a href="${escapeHtml(resetUrl)}" style="display:inline-block;padding:14px 24px;border-radius:7px;background:#b42362;color:#ffffff;font-size:14px;font-weight:bold;text-decoration:none">Reset my password</a></p>
-      <p style="margin:0;color:#806b76;font-size:13px;line-height:1.6">If you didn’t request a password reset, you can safely ignore this email.</p>
+    subject:"Your Glamora password reset code",
+    html:emailLayout("Your Glamora password reset verification code.",`
+      <h1 style="margin:0 0 16px;color:#a42359;font-family:Georgia,serif;font-size:27px">Verify your email</h1>
+      <p style="margin:0 0 18px;font-size:15px;line-height:1.7">Hi ${escapeHtml(user.name)}, enter this code to continue resetting your Glamora password:</p>
+      <p style="margin:0 0 22px;text-align:center;font-size:32px;font-weight:bold;letter-spacing:8px;color:#a42359">${escapeHtml(code)}</p>
+      <p style="margin:0 0 14px;color:#806b76;font-size:13px;line-height:1.6">This code expires in 10 minutes. You can use it once.</p>
+      <p style="margin:0;color:#806b76;font-size:13px;line-height:1.6">If you didn’t request this code, you can ignore this email.</p>
     `)
   });
 };
@@ -167,6 +162,6 @@ const sendOrderConfirmation=async({user,order})=>{
 module.exports={
   sendRegistrationConfirmation,
   sendLoginConfirmation,
-  sendPasswordResetEmail,
+  sendPasswordResetCode,
   sendOrderConfirmation
 };

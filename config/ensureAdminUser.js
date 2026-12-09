@@ -21,10 +21,12 @@ const ensureAdminUser=async()=>{
   const hashedPassword=await bcrypt.hash(password,10);
 
   if(admin){
-    const samePassword=await bcrypt.compare(password,admin.password);
-    if(admin.role!=="admin" || !samePassword){
+    const passwordIsHashed=/^\$2[aby]\$\d{2}\$/.test(admin.password);
+    const passwordMatches=passwordIsHashed&&await bcrypt.compare(password,admin.password);
+    const syncPassword=process.env.SYNC_ADMIN_PASSWORD==="true";
+    if(admin.role!=="admin" || !passwordIsHashed || (syncPassword&&!passwordMatches)){
       admin.role="admin";
-      admin.password=hashedPassword;
+      if(!passwordIsHashed||syncPassword) admin.password=hashedPassword;
       await admin.save();
     }
   }else{
